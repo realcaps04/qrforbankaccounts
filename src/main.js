@@ -1,13 +1,127 @@
 import QRCode from "qrcode";
 import { buildIndia, ValidationError } from "./payloads.js";
+import {
+  fieldValidators,
+  lookupIfsc,
+  validateIfscFormat,
+  digitsOnly,
+} from "./validate.js";
 
 let current = null;
+let ifscInfo = null;
+let ifscLookupToken = 0;
 
 const $ = (sel) => document.querySelector(sel);
 const form = $("#form");
 const canvas = $("#qr");
 const errorsEl = $("#errors");
 const qrWrap = $("#qrWrap");
+const payeeCard = $("#payeeCard");
+const payeeConfirm = $("#payeeConfirm");
+const verifyBtn = $("#verifyIfsc");
+
+const FIELD_IDS = ["in_name", "in_acc", "in_acc2", "in_ifsc", "in_vpa", "in_amt", "in_note", "payee"];
+
+function setFieldState(name, message, ok = false) {
+  const field = document.querySelector(`[data-field="${name}"]`) || (name === "payee" ? payeeCard : null);
+  const msgEl = $(`#err_${name}`);
+  const input = form.elements[name];
+  if (msgEl) {
+    msgEl.textContent = message || "";
+    msgEl.classList.toggle("ok", Boolean(ok && !message));
+  }
+  if (field) {
+    field.classList.toggle("invalid", Boolean(message));
+    field.classList.toggle("valid", Boolean(ok && !message));
+  }
+  if (input && input.setAttribute) {
+    input.setAttribute("aria-invalid", message ? "true" : "false");
+  }
+}
+
+function clearFieldStates() {
+  FIELD_IDS.forEach((id) => setFieldState(id, ""));
+  errorsEl.innerHTML = "";
+}
+
+function applyFieldErrors(fieldErrors = {}) {
+  FIELD_IDS.forEach((id) => setFieldState(id, fieldErrors[id] || ""));
+}
+
+function validateOne(name) {
+  const validators = fieldValidators(form);
+  if (!validators[name]) return true;
+  // Soft mode while typing: don't shout "required" on empty optional-feeling clears
+  const value = form.elements[name]?.value ?? "";
+  let msg = validators[name]();
+  if (!value.trim() && name !== "in_acc2") {
+    // keep required errors only after blur/submit; while empty mid-edit clear
+    if (document.activeElement === form.elements[name]) msg = null;
+  }
+  if (name === "in_acc" && digitsOnly(form.in_acc2.value)) {
+    const confirmMsg = validators.in_acc2();
+    setFieldState("in_acc2", confirmMsg, !confirmMsg && Boolean(form.in_acc2.value));
+  }
+  const ok = !msg && Boolean(value.trim());
+  setFieldState(name, msg, ok);
+  return !msg;
+}
+
+function clearPayeeVerification(reasonMsg) {
+  ifscInfo = null;
+  payeeConfirm.checked = false;
+  payeeCard.classList.add("hidden");
+  setFieldState("payee", "");
+  if (reasonMsg) setFieldState("in_ifsc", reasonMsg);
+}
+
+async function verifyIfsc({ auto = false } = {}) {
+  const ifsc = form.in_ifsc.value.trim().toUpperCase();
+  form.in_ifsc.value = ifsc;
+  const formatErr = validateIfscFormat(ifsc);
+  if (formatErr) {
+    clearPayeeVerification();
+    setFieldState("in_ifsc", formatErr);
+    return false;
+  }
+
+  const token = ++ifscLookupToken;
+  verifyBtn.disabled = true;
+  verifyBtn.textContent = "Checking…";
+  setFieldState("in_ifsc", auto ? "Verifying IFSC…" : "Verifying IFSC against RBI records…");
+
+  try {
+    const info = await lookupIfsc(ifsc);
+    if (token !== ifscLookupToken) return false;
+    ifscInfo = info;
+    $("#payeeBank").textContent = info.bank || "—";
+    $("#payeeBranch").textContent = info.branch || "—";
+    $("#payeeCity").textContent = [info.city, info.state].filter(Boolean).join(", ") || "—";
+    $("#payeeIfsc").textContent = info.ifsc;
+    const rails = [];
+    if (info.upi) rails.push("UPI");
+    if (info.imps) rails.push("IMPS");
+    if (info.neft) rails.push("NEFT");
+    $("#payeeRails").textContent = rails.length
+      ? `Supported: ${rails.join(" · ")}`
+      : "UPI/IMPS support not confirmed for this branch — test with ₹1 first.";
+    payeeCard.classList.remove("hidden");
+    payeeConfirm.checked = false;
+    setFieldState("in_ifsc", `${info.bank} — ${info.branch}`, true);
+    setFieldState("payee", "");
+    return true;
+  } catch (err) {
+    if (token !== ifscLookupToken) return false;
+    clearPayeeVerification();
+    setFieldState("in_ifsc", err.message || "Could not verify IFSC.");
+    return false;
+  } finally {
+    if (token === ifscLookupToken) {
+      verifyBtn.disabled = false;
+      verifyBtn.textContent = "Verify";
+    }
+  }
+}
 
 document.querySelectorAll("input.upper").forEach((el) =>
   el.addEventListener("input", () => {
@@ -17,18 +131,96 @@ document.querySelectorAll("input.upper").forEach((el) =>
   })
 );
 
+document.querySelectorAll("input.lower").forEach((el) =>
+  el.addEventListener("input", () => {
+    const pos = el.selectionStart;
+    el.value = el.value.toLowerCase().replace(/\s+/g, "");
+    el.setSelectionRange(pos, pos);
+  })
+);
+
+["in_name", "in_acc", "in_acc2", "in_vpa", "in_amt", "in_note"].forEach((name) => {
+  const el = form.elements[name];
+  el.addEventListener("blur", () => validateOne(name));
+  el.addEventListener("input", () => {
+    if (name === "in_acc") el.value = el.value.replace(/\D/g, "");
+    if (name === "in_acc2") el.value = el.value.replace(/\D/g, "");
+    validateOne(name);
+    resetQr();
+  });
+});
+
+form.in_ifsc.addEventListener("input", () => {
+  const v = form.in_ifsc.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 11);
+  form.in_ifsc.value = v;
+  if (ifscInfo && ifscInfo.ifsc !== v) clearPayeeVerification();
+  const formatErr = validateIfscFormat(v, { required: false });
+  if (!v) {
+    setFieldState("in_ifsc", "");
+  } else if (formatErr) {
+    setFieldState("in_ifsc", formatErr);
+  } else {
+    setFieldState("in_ifsc", "Format looks good — click Verify", true);
+  }
+  resetQr();
+});
+
+form.in_ifsc.addEventListener("blur", () => {
+  const v = form.in_ifsc.value.trim();
+  if (v.length === 11 && !validateIfscFormat(v) && !ifscInfo) verifyIfsc({ auto: true });
+  else validateOne("in_ifsc");
+});
+
+verifyBtn.addEventListener("click", () => verifyIfsc());
+
+payeeConfirm.addEventListener("change", () => {
+  setFieldState("payee", payeeConfirm.checked ? "" : "");
+  if (payeeConfirm.checked) setFieldState("payee", "Payee confirmed", true);
+  resetQr();
+});
+
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
   errorsEl.innerHTML = "";
+
+  // Run all field validators first for inline messages
+  const validators = fieldValidators(form);
+  const fieldErrors = {};
+  for (const [name, fn] of Object.entries(validators)) {
+    const msg = fn();
+    if (msg) fieldErrors[name] = msg;
+    else if (form.elements[name]?.value?.trim()) setFieldState(name, "", true);
+  }
+  applyFieldErrors(fieldErrors);
+
+  if (!ifscInfo || ifscInfo.ifsc !== form.in_ifsc.value.trim().toUpperCase()) {
+    const ok = await verifyIfsc();
+    if (!ok) {
+      errorsEl.innerHTML = `<ul><li>Verify a valid IFSC before generating the QR.</li></ul>`;
+      return;
+    }
+  }
+
   const data = Object.fromEntries(new FormData(form));
   try {
-    current = buildIndia(data);
+    current = buildIndia(data, {
+      requireVerifiedIfsc: true,
+      ifscInfo,
+      payeeConfirmed: payeeConfirm.checked,
+    });
   } catch (err) {
-    reset();
+    resetQr();
+    const fe = err instanceof ValidationError ? err.fieldErrors : {};
+    applyFieldErrors(fe);
     const msgs = err instanceof ValidationError ? err.messages : [err.message];
     errorsEl.innerHTML = `<ul>${msgs.map((m) => `<li>${escapeHtml(m)}</li>`).join("")}</ul>`;
     return;
   }
+
+  clearFieldStates();
+  setFieldState("in_ifsc", `${ifscInfo.bank} — ${ifscInfo.branch}`, true);
+  setFieldState("payee", "Payee confirmed", true);
+  payeeCard.classList.remove("hidden");
 
   await QRCode.toCanvas(canvas, current.payload, {
     errorCorrectionLevel: current.ecl,
@@ -42,7 +234,7 @@ form.addEventListener("submit", async (e) => {
   ["#dlPng", "#dlSvg", "#copy"].forEach((id) => ($(id).disabled = false));
 });
 
-function reset() {
+function resetQr() {
   current = null;
   qrWrap.classList.add("empty");
   $("#caption").textContent = "";

@@ -8,7 +8,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
@@ -110,7 +110,7 @@
           <ul class="ticks">
             <li>Pays straight into the bank account</li>
             <li>Works with GPay, PhonePe, Paytm, BHIM</li>
-            <li>Account number typed twice to catch mistakes</li>
+            <li>IFSC verified against RBI branch records</li>
             <li>PNG &amp; print-ready SVG downloads</li>
             <li>Runs in your browser — nothing uploaded</li>
           </ul>
@@ -158,30 +158,73 @@
 
         <div class="gen-layout">
           <form id="form" class="panel" novalidate>
-            <p class="hint">Scan with GPay, PhonePe, Paytm, BHIM or any bank app. Money goes <strong>directly into the Indian bank account</strong>. The payee doesn’t need a UPI ID.</p>
-            <label>Account holder name *
-              <input name="in_name" maxlength="50" placeholder="e.g. Ramesh Kumar" required />
-            </label>
-            <label>Bank account number *
-              <input name="in_acc" inputmode="numeric" maxlength="18" placeholder="9–18 digits" required />
-            </label>
-            <label>Confirm account number *
-              <input name="in_acc2" inputmode="numeric" maxlength="18" placeholder="Re-enter account number" required />
-            </label>
-            <label>IFSC code *
-              <input name="in_ifsc" maxlength="11" placeholder="e.g. SBIN0001234" class="upper" required />
-            </label>
+            <p class="hint">GPay and other apps show the <strong>bank’s registered account-holder name</strong> (CBS name), not a custom label from the QR. Add a UPI ID linked to this account so the banking name resolves when scanned. Account + IFSC still works for payment routing.</p>
+
+            <div class="field" data-field="in_name">
+              <label for="in_name">Account holder name *</label>
+              <input id="in_name" name="in_name" maxlength="50" autocomplete="name" placeholder="Exactly as on the bank passbook" required />
+              <p class="field-msg" id="err_in_name" role="status"></p>
+            </div>
+
+            <div class="field" data-field="in_acc">
+              <label for="in_acc">Bank account number *</label>
+              <input id="in_acc" name="in_acc" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="9–18 digits" required />
+              <p class="field-msg" id="err_in_acc" role="status"></p>
+            </div>
+
+            <div class="field" data-field="in_acc2">
+              <label for="in_acc2">Confirm account number *</label>
+              <input id="in_acc2" name="in_acc2" inputmode="numeric" maxlength="18" autocomplete="off" placeholder="Re-enter account number" required />
+              <p class="field-msg" id="err_in_acc2" role="status"></p>
+            </div>
+
+            <div class="field" data-field="in_ifsc">
+              <label for="in_ifsc">IFSC code *</label>
+              <div class="ifsc-row">
+                <input id="in_ifsc" name="in_ifsc" maxlength="11" autocomplete="off" placeholder="e.g. SBIN0000300" class="upper" required />
+                <button type="button" id="verifyIfsc" class="btn btn-dark btn-verify">Verify</button>
+              </div>
+              <p class="field-msg" id="err_in_ifsc" role="status"></p>
+            </div>
+
+            <div id="payeeCard" class="payee-card hidden" aria-live="polite">
+              <p class="payee-title">Verified payee bank</p>
+              <dl class="payee-grid">
+                <div><dt>Bank</dt><dd id="payeeBank">—</dd></div>
+                <div><dt>Branch</dt><dd id="payeeBranch">—</dd></div>
+                <div><dt>City</dt><dd id="payeeCity">—</dd></div>
+                <div><dt>IFSC</dt><dd id="payeeIfsc">—</dd></div>
+              </dl>
+              <p class="payee-rails" id="payeeRails"></p>
+              <label class="check payee-confirm">
+                <input type="checkbox" id="payeeConfirm" name="payee_confirm" />
+                <span>I confirm the account holder name and this bank branch are correct for the payee.</span>
+              </label>
+              <p class="field-msg" id="err_payee" role="status"></p>
+            </div>
+
+            <div class="field" data-field="in_vpa">
+              <label for="in_vpa">UPI ID linked to this account (recommended)</label>
+              <input id="in_vpa" name="in_vpa" maxlength="100" autocomplete="off" placeholder="e.g. yourname@okaxis" class="lower" />
+              <p class="field-hint">Recommended so GPay can show the banking name. Leave blank to pay via Account + IFSC only.</p>
+              <p class="field-msg" id="err_in_vpa" role="status"></p>
+            </div>
+
             <div class="row">
-              <label>Amount (₹, optional)
-                <input name="in_amt" inputmode="decimal" placeholder="Payer enters if empty" />
-              </label>
-              <label>Note (optional)
-                <input name="in_note" maxlength="50" placeholder="e.g. Invoice 1023" />
-              </label>
+              <div class="field" data-field="in_amt">
+                <label for="in_amt">Amount (₹, optional)</label>
+                <input id="in_amt" name="in_amt" inputmode="decimal" placeholder="Payer enters if empty" />
+                <p class="field-msg" id="err_in_amt" role="status"></p>
+              </div>
+              <div class="field" data-field="in_note">
+                <label for="in_note">Note (optional)</label>
+                <input id="in_note" name="in_note" maxlength="50" placeholder="e.g. Invoice 1023" />
+                <p class="field-msg" id="err_in_note" role="status"></p>
+              </div>
             </div>
 
             <div id="errors" class="errors" role="alert"></div>
-            <button type="submit" class="btn btn-dark btn-block">Generate QR Code</button>
+            <button type="submit" id="generateBtn" class="btn btn-dark btn-block">Generate QR Code</button>
           </form>
 
           <aside class="panel output">
@@ -199,7 +242,7 @@
               <summary>Encoded data</summary>
               <pre id="payload"></pre>
             </details>
-            <p class="tip">Test with a ₹1 payment and confirm the beneficiary name before you share the QR.</p>
+            <p class="tip">Test with ₹1 in GPay. The name you see is from the bank (or UPI ID), not the typed label. If it’s blank with Account + IFSC only, add the account’s UPI ID above.</p>
           </aside>
         </div>
       </div>
@@ -252,11 +295,11 @@
             <span>I’ve read and understood your terms and the <a href="#contact">Privacy Policy</a>.</span>
           </label>
           <div id="contactMsg" class="errors" role="alert"></div>
-          <button type="submit" class="btn btn-dark">Submit Now</button>
+          <button type="submit" class="btn btn-dark btn-block">Send Now</button>
         </form>
         <div class="copy contact-copy">
-          <h2>Submit your request</h2>
-          <p>Questions about QR for Bank Ac, or need bulk Account + IFSC codes for your shop or school? Send a message and we’ll get back to you.</p>
+          <h2>Still have questions?</h2>
+          <p>Reach out if you need help with Account + IFSC QRs, bulk codes for your shop or school, or anything else about QR for Bank Ac.</p>
         </div>
       </div>
     </section>

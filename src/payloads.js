@@ -1,69 +1,103 @@
-// India bank-account QR: NPCI ACCOUNT@IFSC.ifsc.npci
+// India bank-account QR: NPCI ACCOUNT@IFSC.ifsc.npci (optional UPI ID for reliable CBS name)
+import {
+  IFSC_RE,
+  validateName,
+  validateAccount,
+  validateAccountConfirm,
+  validateIfscFormat,
+  validateVpa,
+  validateAmount,
+  validateNote,
+  digitsOnly,
+  upiEncode,
+} from "./validate.js";
 
 class ValidationError extends Error {
-  constructor(messages) {
+  constructor(messages, fieldErrors = {}) {
     super(messages.join("\n"));
     this.messages = messages;
+    this.fieldErrors = fieldErrors;
   }
 }
 
 const clean = (s) => (s ?? "").toString().trim();
-const digitsOnly = (s) => clean(s).replace(/[\s-]/g, "");
 
-function parseAmount(raw, errors) {
-  const v = clean(raw).replace(/,/g, "");
-  if (!v) return null;
-  if (!/^\d+(\.\d{1,2})?$/.test(v)) {
-    errors.push("Amount must be a number with at most 2 decimals.");
-    return null;
-  }
-  const n = Number(v);
-  if (n < 1 || n > 100000) {
-    errors.push("Amount must be between ₹1 and ₹1,00,000.");
-    return null;
-  }
-  return n.toFixed(2);
+export { IFSC_RE };
+
+/**
+ * Build a UPI intent string apps parse for QR scans.
+ * GPay/PhonePe show the bank CBS name from Validate Address on `pa` — not the QR `pn`.
+ * A real UPI ID in `pa` resolves the banking name; account@IFSC may show a blank name in some apps.
+ */
+export function buildUpiPayUri({ pa, pn, am, tn }) {
+  const parts = [
+    `pa=${pa}`,
+    `pn=${upiEncode(pn)}`,
+    "mc=0000",
+    "mode=01",
+    "purpose=00",
+  ];
+  if (am) parts.push(`am=${am}`);
+  parts.push("mam=0", "cu=INR");
+  if (tn) parts.push(`tn=${upiEncode(tn)}`);
+  return `upi://pay?${parts.join("&")}`;
 }
 
-export const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+/**
+ * @param {Record<string, string>} f form values
+ * @param {{ ifscInfo?: object|null, payeeConfirmed?: boolean, requireVerifiedIfsc?: boolean }} opts
+ */
+export function buildIndia(f, opts = {}) {
+  const fieldErrors = {
+    in_name: validateName(f.in_name),
+    in_acc: validateAccount(f.in_acc),
+    in_acc2: validateAccountConfirm(f.in_acc, f.in_acc2),
+    in_ifsc: validateIfscFormat(f.in_ifsc),
+    in_vpa: validateVpa(f.in_vpa),
+    in_amt: validateAmount(f.in_amt),
+    in_note: validateNote(f.in_note),
+  };
 
-export function buildIndia(f) {
-  const errors = [];
+  if (opts.requireVerifiedIfsc) {
+    if (!opts.ifscInfo) {
+      fieldErrors.in_ifsc = fieldErrors.in_ifsc || "Verify the IFSC to confirm the bank branch.";
+    } else if (opts.ifscInfo.ifsc !== clean(f.in_ifsc).toUpperCase()) {
+      fieldErrors.in_ifsc = "IFSC changed — verify again.";
+    } else if (!opts.payeeConfirmed) {
+      fieldErrors.payee = "Confirm the payee bank details below before generating.";
+    } else if (opts.ifscInfo.upi === false && opts.ifscInfo.imps === false) {
+      fieldErrors.in_ifsc = "This branch may not support UPI/IMPS payments. Double-check before sharing.";
+    }
+  }
+
+  const messages = Object.values(fieldErrors).filter(Boolean);
+  if (messages.length) throw new ValidationError(messages, fieldErrors);
+
   const name = clean(f.in_name).replace(/\s+/g, " ");
   const acc = digitsOnly(f.in_acc);
-  const acc2 = digitsOnly(f.in_acc2);
   const ifsc = clean(f.in_ifsc).toUpperCase();
+  const vpa = clean(f.in_vpa).toLowerCase();
   const note = clean(f.in_note).replace(/\s+/g, " ");
+  const amtRaw = clean(f.in_amt).replace(/,/g, "");
+  const amount = amtRaw ? Number(amtRaw).toFixed(2) : null;
 
-  if (!name) errors.push("Account holder name is required.");
-  else if (!/^[A-Za-z0-9 .&'-]+$/.test(name))
-    errors.push("Name may only contain letters, digits, spaces and . & ' -");
+  // Prefer UPI ID when provided — apps resolve CBS banking name from it.
+  // Otherwise use NPCI account@IFSC address (name lookup varies by app/bank).
+  const pa = vpa || `${acc}@${ifsc}.ifsc.npci`;
+  const payload = buildUpiPayUri({ pa, pn: name, am: amount, tn: note || "" });
 
-  if (!/^\d{9,18}$/.test(acc)) errors.push("Account number must be 9–18 digits.");
-  else if (acc !== acc2) errors.push("Account numbers do not match.");
-
-  if (!IFSC_RE.test(ifsc))
-    errors.push("IFSC must be 11 characters: 4 letters, then 0, then 6 letters/digits (e.g. SBIN0001234).");
-
-  const amount = parseAmount(f.in_amt, errors);
-  if (note && !/^[A-Za-z0-9 .,&'#/-]+$/.test(note))
-    errors.push("Note may only contain letters, digits, spaces and . , & ' # / -");
-
-  if (errors.length) throw new ValidationError(errors);
-
-  // `pa` is kept unencoded: it only contains [0-9A-Z@.] and several apps reject %40.
-  const params = [
-    `pa=${acc}@${ifsc}.ifsc.npci`,
-    `pn=${encodeURIComponent(name)}`,
-  ];
-  if (amount) params.push(`am=${amount}`);
-  params.push("cu=INR");
-  if (note) params.push(`tn=${encodeURIComponent(note)}`);
+  const bankLine = opts.ifscInfo
+    ? `\n${opts.ifscInfo.bank} · ${opts.ifscInfo.branch}`
+    : "";
+  const via = vpa ? `\nUPI: ${vpa}` : "";
 
   return {
-    payload: `upi://pay?${params.join("&")}`,
+    payload,
     ecl: "M",
-    caption: `${name}\nA/c ${maskAcc(acc)} · ${ifsc}${amount ? `\n₹${amount}` : ""}`,
+    caption: `${name}\nA/c ${maskAcc(acc)} · ${ifsc}${via}${bankLine}${amount ? `\n₹${amount}` : ""}`,
+    ifscInfo: opts.ifscInfo || null,
+    pa,
+    usedVpa: Boolean(vpa),
   };
 }
 
