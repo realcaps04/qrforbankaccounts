@@ -63,21 +63,6 @@ export function validateNote(raw) {
   return null;
 }
 
-/** Optional UPI ID / VPA — when present, GPay can resolve the bank CBS name. */
-export function validateVpa(raw) {
-  const vpa = clean(raw).toLowerCase();
-  if (!vpa) return null;
-  if (vpa.includes(" ")) return "UPI ID cannot contain spaces.";
-  if (!/^[a-z0-9][a-z0-9.\-_]{1,255}@[a-z][a-z0-9]{1,63}$/.test(vpa))
-    return "Enter a valid UPI ID (e.g. name@okaxis or 98xxxxxxxx@ybl).";
-  if (vpa.endsWith(".ifsc.npci")) return "Use a normal UPI ID here, not account@IFSC.";
-  return null;
-}
-
-/** Encode a UPI query value (spaces become %20, never +). */
-export function upiEncode(value) {
-  return encodeURIComponent(String(value));
-}
 
 /**
  * Look up IFSC in RBI branch data (via Razorpay public IFSC API).
@@ -112,7 +97,6 @@ export function fieldValidators(form) {
     in_acc: () => validateAccount(form.in_acc?.value),
     in_acc2: () => validateAccountConfirm(form.in_acc?.value, form.in_acc2?.value),
     in_ifsc: () => validateIfscFormat(form.in_ifsc?.value),
-    in_vpa: () => validateVpa(form.in_vpa?.value),
     in_amt: () => validateAmount(form.in_amt?.value),
     in_note: () => validateNote(form.in_note?.value),
   };

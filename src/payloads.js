@@ -1,15 +1,13 @@
-// India bank-account QR: NPCI ACCOUNT@IFSC.ifsc.npci (optional UPI ID for reliable CBS name)
+// India bank-account QR only: NPCI ACCOUNT@IFSC.ifsc.npci
 import {
   IFSC_RE,
   validateName,
   validateAccount,
   validateAccountConfirm,
   validateIfscFormat,
-  validateVpa,
   validateAmount,
   validateNote,
   digitsOnly,
-  upiEncode,
 } from "./validate.js";
 
 class ValidationError extends Error {
@@ -25,21 +23,19 @@ const clean = (s) => (s ?? "").toString().trim();
 export { IFSC_RE };
 
 /**
- * Build a UPI intent string apps parse for QR scans.
- * GPay/PhonePe show the bank CBS name from Validate Address on `pa` — not the QR `pn`.
- * A real UPI ID in `pa` resolves the banking name; account@IFSC may show a blank name in some apps.
+ * Bank-account UPI QR (P2P).
+ * Minimal params only — merchant fields break payments.
+ * `pn` is omitted so apps can show the bank CBS name from Validate Address
+ * instead of a QR label (NPCI OC-101A). Name is still collected for your caption/print.
  */
-export function buildUpiPayUri({ pa, pn, am, tn }) {
-  const parts = [
-    `pa=${pa}`,
-    `pn=${upiEncode(pn)}`,
-    "mc=0000",
-    "mode=01",
-    "purpose=00",
-  ];
+export function buildUpiPayUri({ pa, am, tn }) {
+  const parts = [`pa=${pa}`];
   if (am) parts.push(`am=${am}`);
-  parts.push("mam=0", "cu=INR");
-  if (tn) parts.push(`tn=${upiEncode(tn)}`);
+  parts.push("cu=INR");
+  if (tn) {
+    const encoded = encodeURIComponent(tn);
+    parts.push(`tn=${encoded}`);
+  }
   return `upi://pay?${parts.join("&")}`;
 }
 
@@ -53,7 +49,6 @@ export function buildIndia(f, opts = {}) {
     in_acc: validateAccount(f.in_acc),
     in_acc2: validateAccountConfirm(f.in_acc, f.in_acc2),
     in_ifsc: validateIfscFormat(f.in_ifsc),
-    in_vpa: validateVpa(f.in_vpa),
     in_amt: validateAmount(f.in_amt),
     in_note: validateNote(f.in_note),
   };
@@ -66,7 +61,7 @@ export function buildIndia(f, opts = {}) {
     } else if (!opts.payeeConfirmed) {
       fieldErrors.payee = "Confirm the payee bank details below before generating.";
     } else if (opts.ifscInfo.upi === false && opts.ifscInfo.imps === false) {
-      fieldErrors.in_ifsc = "This branch may not support UPI/IMPS payments. Double-check before sharing.";
+      fieldErrors.in_ifsc = "This branch may not support UPI/IMPS. Try another account or bank app (BHIM / GPay).";
     }
   }
 
@@ -76,28 +71,23 @@ export function buildIndia(f, opts = {}) {
   const name = clean(f.in_name).replace(/\s+/g, " ");
   const acc = digitsOnly(f.in_acc);
   const ifsc = clean(f.in_ifsc).toUpperCase();
-  const vpa = clean(f.in_vpa).toLowerCase();
   const note = clean(f.in_note).replace(/\s+/g, " ");
   const amtRaw = clean(f.in_amt).replace(/,/g, "");
   const amount = amtRaw ? Number(amtRaw).toFixed(2) : null;
 
-  // Prefer UPI ID when provided — apps resolve CBS banking name from it.
-  // Otherwise use NPCI account@IFSC address (name lookup varies by app/bank).
-  const pa = vpa || `${acc}@${ifsc}.ifsc.npci`;
-  const payload = buildUpiPayUri({ pa, pn: name, am: amount, tn: note || "" });
+  const pa = `${acc}@${ifsc}.ifsc.npci`;
+  const payload = buildUpiPayUri({ pa, am: amount, tn: note || "" });
 
   const bankLine = opts.ifscInfo
     ? `\n${opts.ifscInfo.bank} · ${opts.ifscInfo.branch}`
     : "";
-  const via = vpa ? `\nUPI: ${vpa}` : "";
 
   return {
     payload,
     ecl: "M",
-    caption: `${name}\nA/c ${maskAcc(acc)} · ${ifsc}${via}${bankLine}${amount ? `\n₹${amount}` : ""}`,
+    caption: `${name}\nA/c ${maskAcc(acc)} · ${ifsc}${bankLine}${amount ? `\n₹${amount}` : ""}`,
     ifscInfo: opts.ifscInfo || null,
     pa,
-    usedVpa: Boolean(vpa),
   };
 }
 

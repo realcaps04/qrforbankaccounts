@@ -1,8 +1,6 @@
 # QR for Bank Ac
 
-India-only bank-account QR generator. Enter Account Number + IFSC and get a QR that GPay, PhonePe, Paytm, BHIM and bank apps open as a payment straight into the account. Static, client-side, ready for Vercel.
-
-Format used: NPCI `ACCOUNT@IFSC.ifsc.npci`
+India-only **bank account** QR generator (Account Number + IFSC — no UPI ID). Encodes NPCI `ACCOUNT@IFSC.ifsc.npci`. Best with GPay / BHIM; PhonePe / Paytm often block this format. Static, client-side, ready for Vercel.
 
 ## Run locally
 

@@ -20,7 +20,7 @@ const payeeCard = $("#payeeCard");
 const payeeConfirm = $("#payeeConfirm");
 const verifyBtn = $("#verifyIfsc");
 
-const FIELD_IDS = ["in_name", "in_acc", "in_acc2", "in_ifsc", "in_vpa", "in_amt", "in_note", "payee"];
+const FIELD_IDS = ["in_name", "in_acc", "in_acc2", "in_ifsc", "in_amt", "in_note", "payee"];
 
 function setFieldState(name, message, ok = false) {
   const field = document.querySelector(`[data-field="${name}"]`) || (name === "payee" ? payeeCard : null);
@@ -131,15 +131,7 @@ document.querySelectorAll("input.upper").forEach((el) =>
   })
 );
 
-document.querySelectorAll("input.lower").forEach((el) =>
-  el.addEventListener("input", () => {
-    const pos = el.selectionStart;
-    el.value = el.value.toLowerCase().replace(/\s+/g, "");
-    el.setSelectionRange(pos, pos);
-  })
-);
-
-["in_name", "in_acc", "in_acc2", "in_vpa", "in_amt", "in_note"].forEach((name) => {
+["in_name", "in_acc", "in_acc2", "in_amt", "in_note"].forEach((name) => {
   const el = form.elements[name];
   el.addEventListener("blur", () => validateOne(name));
   el.addEventListener("input", () => {
@@ -283,14 +275,14 @@ const CONTACT_EMAIL = "support@example.com";
 
 QRCode.toCanvas($("#heroQr"), location.origin, {
   margin: 1,
-  width: 180,
+  width: 200,
   errorCorrectionLevel: "M",
-  color: { dark: "#1d2172", light: "#ffffff" },
+  color: { dark: "#10183a", light: "#ffffff" },
 });
 QRCode.toCanvas($("#featureQr"), `${location.origin}/#generator`, {
   margin: 1,
-  width: 150,
-  color: { dark: "#1d2172", light: "#ffffff" },
+  width: 160,
+  color: { dark: "#10183a", light: "#ffffff" },
 });
 
 $("#year").textContent = new Date().getFullYear();
