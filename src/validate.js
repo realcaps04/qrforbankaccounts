@@ -3,16 +3,24 @@ export const IFSC_RE = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 const clean = (s) => (s ?? "").toString().trim();
 export const digitsOnly = (s) => clean(s).replace(/[\s-]/g, "");
 
+/** Bank passbooks / CBS usually store names in uppercase ASCII. */
+export function normalizeBankName(raw) {
+  return clean(raw)
+    .replace(/\s+/g, " ")
+    .toUpperCase()
+    .replace(/[^A-Z0-9 .&'-]/g, "");
+}
+
 /** @returns {string|null} error message or null if ok */
 export function validateName(raw, { required = true } = {}) {
-  const name = clean(raw).replace(/\s+/g, " ");
-  if (!name) return required ? "Account holder name is required." : null;
+  const name = normalizeBankName(raw);
+  if (!name) return required ? "Account holder name is required (exactly as on the bank passbook)." : null;
   if (name.length < 2) return "Name must be at least 2 characters.";
   if (name.length > 50) return "Name must be at most 50 characters.";
-  if (!/^[A-Za-z0-9 .&'-]+$/.test(name))
-    return "Use only letters, digits, spaces and . & ' -";
-  const letters = (name.match(/[A-Za-z]/g) || []).length;
-  if (letters < 2) return "Name must include at least 2 letters (as on the bank account).";
+  if (!/^[A-Z0-9 .&'-]+$/.test(name))
+    return "Use only letters, digits, spaces and . & ' - (as on the passbook).";
+  const letters = (name.match(/[A-Z]/g) || []).length;
+  if (letters < 2) return "Name must include at least 2 letters (as registered on the bank account).";
   if (/^\d+$/.test(name)) return "Name cannot be only digits.";
   return null;
 }

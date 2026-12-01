@@ -8,6 +8,7 @@ import {
   validateAmount,
   validateNote,
   digitsOnly,
+  normalizeBankName,
 } from "./validate.js";
 
 class ValidationError extends Error {
@@ -22,17 +23,27 @@ const clean = (s) => (s ?? "").toString().trim();
 
 export { IFSC_RE };
 
-/** Encode UPI query values; spaces as %20 (GPay is strict about this). */
+/** Encode UPI query values; spaces as %20 (GPay rejects `+`). */
 export function upiEncode(value) {
   return encodeURIComponent(String(value));
 }
 
 /**
- * Bank-account UPI QR.
- * Spec: pa + pn are mandatory. Keep payload minimal (no merchant mc/mode/mam).
+ * Bank-account UPI QR — Account Number + IFSC (no UPI ID).
+ *
+ * Match the proven public bank-account QR shape used by NPCI tools:
+ *   upi://pay?pa=ACCOUNT@IFSC.ifsc.npci&pn=NAME&cu=INR
+ *
+ * - `pa` stays unencoded (@ must remain literal)
+ * - `pn` is mandatory per NPCI linking spec; use exact passbook/CBS name
+ * - no `mc` / `tr` / `tid` (merchant tags break personal Account+IFSC pays)
  */
 export function buildUpiPayUri({ pa, pn, am, tn }) {
-  const parts = [`pa=${pa}`, `pn=${upiEncode(pn)}`];
+  const name = normalizeBankName(pn);
+  if (!name) throw new Error("Payee name (pn) is required.");
+  if (!pa) throw new Error("Payee address (pa) is required.");
+
+  const parts = [`pa=${pa}`, `pn=${upiEncode(name)}`];
   if (am) parts.push(`am=${am}`);
   parts.push("cu=INR");
   if (tn) parts.push(`tn=${upiEncode(tn)}`);
@@ -59,22 +70,23 @@ export function buildIndia(f, opts = {}) {
     } else if (opts.ifscInfo.ifsc !== clean(f.in_ifsc).toUpperCase()) {
       fieldErrors.in_ifsc = "IFSC changed — verify again.";
     } else if (!opts.payeeConfirmed) {
-      fieldErrors.payee = "Confirm the payee bank details below before generating.";
+      fieldErrors.payee = "Confirm the name matches the bank passbook and this branch is correct.";
     } else if (opts.ifscInfo.upi === false && opts.ifscInfo.imps === false) {
-      fieldErrors.in_ifsc = "This branch may not support UPI/IMPS. Try BHIM or the bank’s own app QR.";
+      fieldErrors.in_ifsc = "This branch may not support UPI/IMPS. Try BHIM or the bank’s own app.";
     }
   }
 
   const messages = Object.values(fieldErrors).filter(Boolean);
   if (messages.length) throw new ValidationError(messages, fieldErrors);
 
-  const name = clean(f.in_name).replace(/\s+/g, " ");
+  const name = normalizeBankName(f.in_name);
   const acc = digitsOnly(f.in_acc);
   const ifsc = clean(f.in_ifsc).toUpperCase();
   const note = clean(f.in_note).replace(/\s+/g, " ");
   const amtRaw = clean(f.in_amt).replace(/,/g, "");
   const amount = amtRaw ? Number(amtRaw).toFixed(2) : null;
 
+  // Keep pa unencoded: only [0-9A-Z@.] — encoding @ breaks several apps.
   const pa = `${acc}@${ifsc}.ifsc.npci`;
   const payload = buildUpiPayUri({ pa, pn: name, am: amount, tn: note || "" });
 
@@ -88,6 +100,7 @@ export function buildIndia(f, opts = {}) {
     caption: `${name}\nA/c ${maskAcc(acc)} · ${ifsc}${bankLine}${amount ? `\n₹${amount}` : ""}`,
     ifscInfo: opts.ifscInfo || null,
     pa,
+    bankName: name,
   };
 }
 

@@ -166,7 +166,7 @@ form.in_ifsc.addEventListener("blur", () => {
 verifyBtn.addEventListener("click", () => verifyIfsc());
 
 const TEST_DETAILS = {
-  in_name: "SAJI kurian",
+  in_name: "SAJI KURIAN",
   in_acc: "13335500010785",
   in_acc2: "13335500010785",
   in_ifsc: "FDRL0001333",
@@ -246,40 +246,7 @@ form.addEventListener("submit", async (e) => {
   $("#caption").textContent = current.caption;
   $("#payload").textContent = current.payload;
   ["#dlPng", "#dlSvg", "#copy"].forEach((id) => ($(id).disabled = false));
-  showCollectBox(current, data);
 });
-
-function buildPayPageUrl(data, info) {
-  const params = new URLSearchParams({
-    n: String(data.in_name || "").trim(),
-    a: String(data.in_acc || "").replace(/\D/g, ""),
-    i: String(data.in_ifsc || "").trim().toUpperCase(),
-  });
-  const am = String(data.in_amt || "").trim();
-  const tn = String(data.in_note || "").trim();
-  if (am) params.set("am", Number(am.replace(/,/g, "")).toFixed(2));
-  if (tn) params.set("tn", tn);
-  if (info?.bank) params.set("b", info.bank);
-  return `${location.origin}/pay.html?${params.toString()}`;
-}
-
-function showCollectBox(result, data) {
-  const box = $("#collectBox");
-  const payUrl = buildPayPageUrl(data, result.ifscInfo);
-  const qs = result.payload.replace(/^upi:\/\/pay\?/, "");
-  $("#openUpi").href = result.payload;
-  $("#openGpay").href = `tez://upi/pay?${qs}`;
-  $("#shareWa").href = `https://wa.me/?text=${encodeURIComponent(
-    `Please pay to my bank account.\nName: ${data.in_name}\nA/c: ${data.in_acc}\nIFSC: ${data.in_ifsc}${
-      result.ifscInfo?.bank ? `\nBank: ${result.ifscInfo.bank}` : ""
-    }\n\nPay page: ${payUrl}`
-  )}`;
-  $("#payLinkPreview").textContent = payUrl;
-  $("#copyAcc").dataset.copy = String(data.in_acc || "").replace(/\D/g, "");
-  $("#copyIfsc").dataset.copy = String(data.in_ifsc || "").trim().toUpperCase();
-  box.dataset.payUrl = payUrl;
-  box.classList.remove("hidden");
-}
 
 function resetQr() {
   current = null;
@@ -287,7 +254,6 @@ function resetQr() {
   $("#caption").textContent = "";
   $("#payload").textContent = "";
   ["#dlPng", "#dlSvg", "#copy"].forEach((id) => ($(id).disabled = true));
-  $("#collectBox")?.classList.add("hidden");
 }
 
 $("#dlPng").addEventListener("click", async () => {
@@ -318,27 +284,6 @@ $("#copy").addEventListener("click", async () => {
   const btn = $("#copy");
   btn.textContent = "Copied!";
   setTimeout(() => (btn.textContent = "Copy UPI link"), 1200);
-});
-
-$("#copyPayLink").addEventListener("click", async () => {
-  const url = $("#collectBox").dataset.payUrl;
-  if (!url) return;
-  await navigator.clipboard.writeText(url);
-  const btn = $("#copyPayLink");
-  btn.textContent = "Pay link copied!";
-  setTimeout(() => (btn.textContent = "Copy pay link"), 1200);
-});
-
-["#copyAcc", "#copyIfsc"].forEach((id) => {
-  $(id).addEventListener("click", async (e) => {
-    const btn = e.currentTarget;
-    const value = btn.dataset.copy;
-    if (!value) return;
-    await navigator.clipboard.writeText(value);
-    const old = btn.textContent;
-    btn.textContent = "Copied!";
-    setTimeout(() => (btn.textContent = old), 1000);
-  });
 });
 
 function download(href, filename) {

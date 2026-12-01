@@ -449,6 +449,33 @@ input.lower { text-transform: lowercase; }
 }
 
 .output { display: flex; flex-direction: column; align-items: center; }
+.qr-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+  margin-bottom: 12px;
+}
+.qr-mode {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 10px;
+  padding: 9px 10px;
+  font-weight: 700;
+  font-size: 0.82rem;
+  cursor: pointer;
+  color: var(--muted);
+}
+.qr-mode.active {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+.upi-try {
+  margin-top: 12px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
 .qr-wrap {
   width: min(280px, 100%);
   aspect-ratio: 1;

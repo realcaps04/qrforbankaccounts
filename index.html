@@ -84,7 +84,7 @@
         <div class="feature-copy">
           <p class="eyebrow">Why it works</p>
           <h2>Built for real Indian bank payments</h2>
-          <p>We encode NPCI’s bank-account address <code>ACCOUNT@IFSC.ifsc.npci</code>. Best tested in <strong>GPay</strong> and <strong>BHIM</strong>. Some apps (PhonePe / Paytm) may block Account + IFSC QRs.</p>
+          <p>We encode NPCI’s bank-account address <code>ACCOUNT@IFSC.ifsc.npci</code> with the exact passbook name. Best with <strong>GPay</strong> and <strong>BHIM</strong>.</p>
           <ul class="ticks">
             <li>Pays into the bank account</li>
             <li>No UPI ID required for the payee</li>
@@ -108,17 +108,18 @@
         <div class="section-head">
           <p class="eyebrow">Generator</p>
           <h2>Create your bank account QR</h2>
-          <p>Fill once — payers scan or open your link with account number &amp; IFSC already set for payment.</p>
+          <p>Fill Account + IFSC once. The QR encodes NPCI’s bank-account payment address so apps can open a pay screen.</p>
         </div>
 
         <div class="gen-layout">
           <form id="form" class="panel" novalidate>
-            <p class="hint">This builds a <strong>pay-to-bank-account</strong> QR (Account + IFSC, no UPI ID). When an app supports it, the payer does not type account details. You also get a share link with one-tap copy + “Open UPI / GPay” buttons for easy collection.</p>
+            <p class="hint">Creates a scannable <strong>bank-account UPI QR</strong> (<code>ACCOUNT@IFSC.ifsc.npci</code>). Use the exact passbook name. Best with GPay / BHIM.</p>
             <button type="button" id="autofillTest" class="btn btn-ghost btn-block autofill-btn">Autofill test details</button>
 
             <div class="field" data-field="in_name">
-              <label for="in_name">Account holder name *</label>
-              <input id="in_name" name="in_name" maxlength="50" autocomplete="name" placeholder="Exactly as on the bank passbook" required />
+              <label for="in_name">Account holder name (as on passbook) *</label>
+              <input id="in_name" name="in_name" maxlength="50" autocomplete="name" placeholder="e.g. SAJI KURIAN" class="upper" required />
+              <p class="field-hint">Type the name <strong>exactly</strong> as on the passbook / CBS (including initials/spacing). A mismatch is the usual reason GPay shows the wrong name, rejects, or refunds.</p>
               <p class="field-msg" id="err_in_name" role="status"></p>
             </div>
 
@@ -154,7 +155,7 @@
               <p class="payee-rails" id="payeeRails"></p>
               <label class="check payee-confirm">
                 <input type="checkbox" id="payeeConfirm" name="payee_confirm" />
-                <span>I confirm the account holder name and this bank branch are correct.</span>
+                <span>I confirm the account holder name is identical to the bank passbook / CBS and this branch is correct.</span>
               </label>
               <p class="field-msg" id="err_payee" role="status"></p>
             </div>
@@ -188,31 +189,15 @@
               <button id="copy" type="button" disabled>Copy UPI link</button>
             </div>
 
-            <div id="collectBox" class="collect-box hidden">
-              <p class="collect-title">Collect payment easily</p>
-              <p class="collect-sub">Share this page so payers can open UPI with bank details ready, or copy Account / IFSC into GPay → Bank transfer.</p>
-              <div class="collect-actions">
-                <a id="openUpi" class="btn btn-solid btn-block" href="#">Open UPI to pay</a>
-                <a id="openGpay" class="btn btn-ghost btn-block" href="#">Try Google Pay</a>
-                <button type="button" id="copyPayLink" class="btn btn-ghost btn-block">Copy pay link</button>
-                <a id="shareWa" class="btn btn-ghost btn-block" href="#" target="_blank" rel="noopener">Share on WhatsApp</a>
-              </div>
-              <div class="collect-copies">
-                <button type="button" id="copyAcc" class="btn btn-ghost">Copy account no.</button>
-                <button type="button" id="copyIfsc" class="btn btn-ghost">Copy IFSC</button>
-              </div>
-              <p class="field-hint" id="payLinkPreview"></p>
-            </div>
-
             <details>
               <summary>Encoded UPI data</summary>
               <pre id="payload"></pre>
             </details>
             <div class="scan-help">
-              <p><strong>About “open bank transfer in GPay”</strong></p>
-              <p>Google Pay does not publish a QR/deep link that opens its Bank transfer form with Account + IFSC typed in. The standard way is this UPI bank-account QR. If GPay says <strong>“no payment account registered”</strong>, use the pay link / Copy account + IFSC and paste into GPay → Bank transfer.</p>
+              <p><strong>Scan tip</strong></p>
+              <p>Scan with <strong>GPay</strong> or <strong>BHIM</strong> (not PhonePe/Paytm). Name must match the passbook exactly. Test with ₹1 first.</p>
             </div>
-            <p class="tip">Always test with ₹1 before sharing.</p>
+            <p class="tip">Always verify the beneficiary name on the payment screen before entering UPI PIN.</p>
           </aside>
         </div>
       </div>
