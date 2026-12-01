@@ -331,13 +331,17 @@ button, input, textarea { font: inherit; }
   padding: 22px;
 }
 .hint {
-  margin: 0 0 18px;
+  margin: 0 0 12px;
   padding: 12px 14px;
   background: var(--accent-soft);
   border-left: 3px solid var(--accent);
   border-radius: 8px;
   font-size: 0.9rem;
   color: var(--ink-soft);
+}
+.autofill-btn {
+  margin-bottom: 16px;
+  font-size: 0.9rem;
 }
 .field { margin-bottom: 14px; }
 .field label,
@@ -499,6 +503,60 @@ pre {
   color: var(--muted);
   font-size: 0.82rem;
   text-align: center;
+}
+.collect-box {
+  width: 100%;
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #f8fafc;
+  text-align: left;
+}
+.collect-title {
+  margin: 0 0 4px;
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.collect-sub {
+  margin: 0 0 12px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.collect-actions { display: grid; gap: 8px; }
+.collect-copies {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+.collect-copies .btn { width: 100%; font-size: 0.85rem; padding: 10px 8px; }
+
+.scan-help {
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #f5d0a8;
+  background: #fff8f0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+  text-align: left;
+}
+.scan-help p { margin: 0 0 8px; }
+.scan-help ol {
+  margin: 0;
+  padding-left: 18px;
+}
+.scan-help li { margin-bottom: 4px; }
+.scan-help code {
+  font-size: 0.78em;
+  background: #fff;
+  padding: 1px 5px;
+  border-radius: 4px;
 }
 
 /* QUOTES */

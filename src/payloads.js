@@ -22,20 +22,20 @@ const clean = (s) => (s ?? "").toString().trim();
 
 export { IFSC_RE };
 
+/** Encode UPI query values; spaces as %20 (GPay is strict about this). */
+export function upiEncode(value) {
+  return encodeURIComponent(String(value));
+}
+
 /**
- * Bank-account UPI QR (P2P).
- * Minimal params only — merchant fields break payments.
- * `pn` is omitted so apps can show the bank CBS name from Validate Address
- * instead of a QR label (NPCI OC-101A). Name is still collected for your caption/print.
+ * Bank-account UPI QR.
+ * Spec: pa + pn are mandatory. Keep payload minimal (no merchant mc/mode/mam).
  */
-export function buildUpiPayUri({ pa, am, tn }) {
-  const parts = [`pa=${pa}`];
+export function buildUpiPayUri({ pa, pn, am, tn }) {
+  const parts = [`pa=${pa}`, `pn=${upiEncode(pn)}`];
   if (am) parts.push(`am=${am}`);
   parts.push("cu=INR");
-  if (tn) {
-    const encoded = encodeURIComponent(tn);
-    parts.push(`tn=${encoded}`);
-  }
+  if (tn) parts.push(`tn=${upiEncode(tn)}`);
   return `upi://pay?${parts.join("&")}`;
 }
 
@@ -61,7 +61,7 @@ export function buildIndia(f, opts = {}) {
     } else if (!opts.payeeConfirmed) {
       fieldErrors.payee = "Confirm the payee bank details below before generating.";
     } else if (opts.ifscInfo.upi === false && opts.ifscInfo.imps === false) {
-      fieldErrors.in_ifsc = "This branch may not support UPI/IMPS. Try another account or bank app (BHIM / GPay).";
+      fieldErrors.in_ifsc = "This branch may not support UPI/IMPS. Try BHIM or the bank’s own app QR.";
     }
   }
 
@@ -76,7 +76,7 @@ export function buildIndia(f, opts = {}) {
   const amount = amtRaw ? Number(amtRaw).toFixed(2) : null;
 
   const pa = `${acc}@${ifsc}.ifsc.npci`;
-  const payload = buildUpiPayUri({ pa, am: amount, tn: note || "" });
+  const payload = buildUpiPayUri({ pa, pn: name, am: amount, tn: note || "" });
 
   const bankLine = opts.ifscInfo
     ? `\n${opts.ifscInfo.bank} · ${opts.ifscInfo.branch}`

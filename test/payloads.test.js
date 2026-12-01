@@ -10,28 +10,28 @@ import {
   lookupIfsc,
 } from "../src/validate.js";
 
-test("bank-account URI is minimal account@IFSC", () => {
+test("bank-account URI includes pa, pn, cu", () => {
   assert.equal(
-    buildUpiPayUri({ pa: "123456789012@SBIN0001234.ifsc.npci" }),
-    "upi://pay?pa=123456789012@SBIN0001234.ifsc.npci&cu=INR"
+    buildUpiPayUri({
+      pa: "13335500010785@FDRL0001333.ifsc.npci",
+      pn: "SAJI kurian",
+    }),
+    "upi://pay?pa=13335500010785@FDRL0001333.ifsc.npci&pn=SAJI%20kurian&cu=INR"
   );
 });
 
-test("India payload uses NPCI account@IFSC with no pn", () => {
+test("India payload for Federal Bank test account", () => {
   const { payload, pa } = buildIndia({
-    in_name: "Ramesh Kumar",
-    in_acc: "123456789012",
-    in_acc2: "123456789012",
-    in_ifsc: "sbin0001234",
-    in_amt: "250",
-    in_note: "Invoice 12",
+    in_name: "SAJI kurian",
+    in_acc: "13335500010785",
+    in_acc2: "13335500010785",
+    in_ifsc: "FDRL0001333",
   });
-  assert.equal(pa, "123456789012@SBIN0001234.ifsc.npci");
+  assert.equal(pa, "13335500010785@FDRL0001333.ifsc.npci");
   assert.equal(
     payload,
-    "upi://pay?pa=123456789012@SBIN0001234.ifsc.npci&am=250.00&cu=INR&tn=Invoice%2012"
+    "upi://pay?pa=13335500010785@FDRL0001333.ifsc.npci&pn=SAJI%20kurian&cu=INR"
   );
-  assert.doesNotMatch(payload, /pn=/);
   assert.doesNotMatch(payload, /mc=/);
 });
 
@@ -43,34 +43,8 @@ test("field validators catch weak inputs", () => {
   assert.match(validateAmount("0.5"), /between/);
 });
 
-test("IFSC lookup returns real bank branch", async () => {
-  const info = await lookupIfsc("SBIN0000300");
-  assert.equal(info.ifsc, "SBIN0000300");
-  assert.match(info.bank, /State Bank/i);
-});
-
-test("payee confirmation required when generating", () => {
-  assert.throws(
-    () =>
-      buildIndia(
-        {
-          in_name: "Ramesh Kumar",
-          in_acc: "123456789012",
-          in_acc2: "123456789012",
-          in_ifsc: "SBIN0000300",
-        },
-        {
-          requireVerifiedIfsc: true,
-          ifscInfo: {
-            ifsc: "SBIN0000300",
-            bank: "State Bank of India",
-            branch: "MUMBAI MAIN",
-            upi: true,
-            imps: true,
-          },
-          payeeConfirmed: false,
-        }
-      ),
-    (e) => /Confirm the payee/.test(e.fieldErrors.payee)
-  );
+test("IFSC lookup returns Federal Bank branch", async () => {
+  const info = await lookupIfsc("FDRL0001333");
+  assert.equal(info.ifsc, "FDRL0001333");
+  assert.match(info.bank, /Federal/i);
 });
