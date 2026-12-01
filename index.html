@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>QR for Bank Ac — Indian Bank Account QR Generator</title>
+    <meta name="description" content="Generate a scannable QR code that pays directly into any Indian bank account using Account Number + IFSC. Works with GPay, PhonePe, Paytm and BHIM. Free, private, runs in your browser." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="nav">
+      <div class="wrap nav-inner">
+        <a href="#home" class="logo">
+          <img src="/favicon.svg" alt="" width="32" height="32" />
+          <span>QR for <em>Bank Ac</em></span>
+        </a>
+        <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+        <nav class="nav-links">
+          <a href="#home">Home</a>
+          <a href="#how">Description</a>
+          <a href="#contact">Contact</a>
+        </nav>
+        <a href="#generator" class="btn btn-dark nav-cta">Generate QR</a>
+      </div>
+    </header>
+
+    <section id="home" class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="brand-mark">QR for Bank Ac</p>
+          <h1>Generate bank account QR codes that actually get paid.</h1>
+          <p class="lead">Turn Account Number + IFSC into a QR people scan in GPay, PhonePe, Paytm or BHIM. Money lands in the bank account — no UPI ID required.</p>
+          <div class="cta-row">
+            <a href="#generator" class="store-btn">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm13-2h3v3h-3zm-5 0h3v3h-3zm3 3h2v2h-2zm-3 3h3v2h-3zm5 0h3v2h-3z"/></svg>
+              <span><small>Free · Instant</small>Generate Now</span>
+            </a>
+            <a href="#how" class="store-btn store-btn-light">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+              <span><small>See the flow</small>How it Works</span>
+            </a>
+          </div>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="hero-glow"></div>
+          <div class="phone phone-hero float-y">
+            <div class="notch"></div>
+            <div class="screen screen-qr">
+              <canvas id="heroQr"></canvas>
+              <p>Scan &amp; pay to<br /><strong>bank account</strong></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" class="section">
+      <div class="wrap split">
+        <div class="phones stagger">
+          <div class="phone phone-sm">
+            <div class="notch"></div>
+            <div class="screen mock">
+              <div class="mock-bar"></div>
+              <div class="mock-title">Bank details</div>
+              <div class="mock-field">Account holder</div>
+              <div class="mock-field">Account number</div>
+              <div class="mock-field">IFSC code</div>
+              <div class="mock-btn">Generate</div>
+            </div>
+          </div>
+          <div class="phone phone-md rise">
+            <div class="notch"></div>
+            <div class="screen mock">
+              <div class="mock-bar"></div>
+              <div class="mock-title">QR ready</div>
+              <div class="mock-qr"></div>
+              <div class="mock-line"></div>
+              <div class="mock-line short"></div>
+              <div class="mock-btn">Download PNG</div>
+            </div>
+          </div>
+          <div class="phone phone-sm">
+            <div class="notch"></div>
+            <div class="screen mock scan">
+              <div class="scan-frame"><i></i><i></i><i></i><i></i></div>
+              <div class="mock-line"></div>
+              <div class="mock-btn">Pay to A/c</div>
+            </div>
+          </div>
+        </div>
+        <div class="copy">
+          <h2>How QR for Bank Ac Works</h2>
+          <p>Enter the account holder’s name, account number and IFSC. We encode the NPCI bank-account format <code>ACCOUNT@IFSC.ifsc.npci</code>. Payment apps open a pay screen and credit the account over IMPS — no UPI ID on the payee side.</p>
+          <a href="#generator" class="text-link">Try it now <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" class="section section-alt">
+      <div class="wrap split reverse">
+        <div class="copy">
+          <h2>Built for Indian bank payments</h2>
+          <p>Inputs are checked before the QR is made: IFSC format, 9–18 digit account numbers, and a confirmation field so typos don’t slip through. Download a print-ready PNG or SVG and share it on invoices, shop counters or fee slips.</p>
+          <ul class="ticks">
+            <li>Pays straight into the bank account</li>
+            <li>Works with GPay, PhonePe, Paytm, BHIM</li>
+            <li>Account number typed twice to catch mistakes</li>
+            <li>PNG &amp; print-ready SVG downloads</li>
+            <li>Runs in your browser — nothing uploaded</li>
+          </ul>
+        </div>
+        <div class="feature-visual">
+          <div class="pay-card">
+            <span class="pay-label">PAY HERE</span>
+            <canvas id="featureQr"></canvas>
+            <span class="pay-caption">Scan &amp; pay to bank A/c</span>
+          </div>
+          <div class="phone phone-sm float-x">
+            <div class="notch"></div>
+            <div class="screen mock scan">
+              <div class="scan-frame"><i></i><i></i><i></i><i></i></div>
+              <div class="mock-line"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="why">
+          <div class="why-mark" aria-hidden="true">
+            <div class="ring"></div>
+            <div class="ring"></div>
+            <img src="/favicon.svg" alt="" width="72" height="72" />
+          </div>
+          <div class="why-copy">
+            <h2>Why choose QR for Bank Ac</h2>
+            <p>Most tools only make UPI-ID codes or plain text nobody can pay. QR for Bank Ac creates codes payment apps open as a transfer to your bank account. Free, no sign-up, nothing stored.</p>
+            <a href="#generator" class="text-link light">Get started <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="generator" class="section section-alt">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Create Your Bank Account QR</h2>
+          <p>Enter Account Number + IFSC and download your QR in seconds.</p>
+        </div>
+
+        <div class="gen-layout">
+          <form id="form" class="panel" novalidate>
+            <p class="hint">Scan with GPay, PhonePe, Paytm, BHIM or any bank app. Money goes <strong>directly into the Indian bank account</strong>. The payee doesn’t need a UPI ID.</p>
+            <label>Account holder name *
+              <input name="in_name" maxlength="50" placeholder="e.g. Ramesh Kumar" required />
+            </label>
+            <label>Bank account number *
+              <input name="in_acc" inputmode="numeric" maxlength="18" placeholder="9–18 digits" required />
+            </label>
+            <label>Confirm account number *
+              <input name="in_acc2" inputmode="numeric" maxlength="18" placeholder="Re-enter account number" required />
+            </label>
+            <label>IFSC code *
+              <input name="in_ifsc" maxlength="11" placeholder="e.g. SBIN0001234" class="upper" required />
+            </label>
+            <div class="row">
+              <label>Amount (₹, optional)
+                <input name="in_amt" inputmode="decimal" placeholder="Payer enters if empty" />
+              </label>
+              <label>Note (optional)
+                <input name="in_note" maxlength="50" placeholder="e.g. Invoice 1023" />
+              </label>
+            </div>
+
+            <div id="errors" class="errors" role="alert"></div>
+            <button type="submit" class="btn btn-dark btn-block">Generate QR Code</button>
+          </form>
+
+          <aside class="panel output">
+            <div id="qrWrap" class="qr-wrap empty">
+              <canvas id="qr"></canvas>
+              <p class="placeholder">Your QR code will appear here</p>
+            </div>
+            <div id="caption" class="caption"></div>
+            <div class="actions">
+              <button id="dlPng" type="button" disabled>Download PNG</button>
+              <button id="dlSvg" type="button" disabled>Download SVG</button>
+              <button id="copy" type="button" disabled>Copy data</button>
+            </div>
+            <details>
+              <summary>Encoded data</summary>
+              <pre id="payload"></pre>
+            </details>
+            <p class="tip">Test with a ₹1 payment and confirm the beneficiary name before you share the QR.</p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap split">
+        <div class="copy">
+          <h2>What our customers are saying</h2>
+          <div class="stars" aria-label="5 out of 5 stars">★★★★★</div>
+          <div class="quotes">
+            <blockquote class="quote active">“My shop’s current account doesn’t have a UPI ID linked. Customers scan and pay straight into the account. Setup took two minutes.”
+              <cite>Priya S., Boutique owner, Pune</cite>
+            </blockquote>
+            <blockquote class="quote">“I put the QR on my invoices. Clients pay the exact amount to my bank account — no more sending details over WhatsApp.”
+              <cite>Arjun M., Freelance designer, Bengaluru</cite>
+            </blockquote>
+            <blockquote class="quote">“Our school prints one QR per fee slip. Parents scan with any app and the money reaches the school account the same day.”
+              <cite>Fr. Thomas, School administrator, Kochi</cite>
+            </blockquote>
+          </div>
+          <div class="dots" role="tablist" aria-label="Testimonials">
+            <button class="dot active" type="button" aria-label="Review 1"></button>
+            <button class="dot" type="button" aria-label="Review 2"></button>
+            <button class="dot" type="button" aria-label="Review 3"></button>
+          </div>
+        </div>
+        <div class="avatar-wrap" aria-hidden="true">
+          <div class="avatar" id="avatar">PS</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="contact" class="section section-alt">
+      <div class="wrap contact">
+        <form id="contactForm" class="panel contact-form" novalidate>
+          <div class="row">
+            <label>Name
+              <input name="name" placeholder="Name" required />
+            </label>
+            <label>Email Address
+              <input name="email" type="email" placeholder="Email" required />
+            </label>
+          </div>
+          <label>How can we help you?
+            <textarea name="message" rows="5" placeholder="Write your text…" required></textarea>
+          </label>
+          <label class="check">
+            <input type="checkbox" name="agree" required />
+            <span>I’ve read and understood your terms and the <a href="#contact">Privacy Policy</a>.</span>
+          </label>
+          <div id="contactMsg" class="errors" role="alert"></div>
+          <button type="submit" class="btn btn-dark">Submit Now</button>
+        </form>
+        <div class="copy contact-copy">
+          <h2>Submit your request</h2>
+          <p>Questions about QR for Bank Ac, or need bulk Account + IFSC codes for your shop or school? Send a message and we’ll get back to you.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="banner">
+          <p class="banner-kicker">Start for free</p>
+          <h2>Experience the most advanced bank QR that fits your needs</h2>
+          <div class="cta-row center">
+            <a href="#generator" class="store-btn store-btn-light">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm13-2h3v3h-3zm-5 0h3v3h-3zm3 3h2v2h-2zm-3 3h3v2h-3zm5 0h3v2h-3z"/></svg>
+              <span><small>It's free</small>Generate Now</span>
+            </a>
+            <a href="#contact" class="store-btn store-btn-ghost">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h20v14H2zm2 2v.5l8 5 8-5V7zm16 2.9-8 5-8-5V17h16z"/></svg>
+              <span><small>Questions?</small>Contact Us</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <a href="#home" class="logo">
+          <img src="/favicon.svg" alt="" width="28" height="28" />
+          <span>QR for <em>Bank Ac</em></span>
+        </a>
+        <p class="copy-note">© <span id="year"></span> QR for Bank Ac. All rights reserved.</p>
+        <nav>
+          <a href="#how">How it works</a>
+          <a href="#features">Features</a>
+          <a href="#generator">Generator</a>
+          <a href="#contact">Contact</a>
+        </nav>
+      </div>
+    </footer>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
